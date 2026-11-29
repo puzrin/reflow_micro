@@ -11,14 +11,14 @@ ProfileSelector profile_selector;
 pd::Port port;
 Power power;
 
-pd::fusb302::Fusb302RtosHalEsp32 fusb302_hal;
-pd::fusb302::Fusb302Rtos driver{port, fusb302_hal};
+pd::ext_tcpc::HalEspIdf usb_pd_hal;
+pd::ext_tcpc::Fusb302 driver{port, usb_pd_hal};
 
-pd::Task task{port, driver};
-AppDPM dpm{port, driver, power};
-pd::PRL prl{port, driver};
-pd::PE pe{port, dpm, prl, driver};
-pd::TC tc{port, driver};
+pd::Task task{port};
+AppDPM dpm{port, power};
+pd::PRL prl{port};
+pd::PE pe{port};
+pd::TC tc{port};
 
 namespace PWR_STATE {
     enum {
@@ -358,7 +358,10 @@ void Power::setup() {
     pwm.setup();
     set_states(power_states);
     start();
-    task.start(tc, dpm, pe, prl, driver);
+    if (!port.start(driver)) {
+        APP_LOGE("Power: Failed to start PD stack");
+        transition_to(PWR_STATE::Fault);
+    }
 }
 
 void Power::log_state() {

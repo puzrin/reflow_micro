@@ -2,7 +2,7 @@
 #include "power.hpp"
 #include "profile_selector.hpp"
 
-void AppDPM::setup() {
+AppDPM::AppDPM(pd::Port& port, Power& power) : pd::DPM(port) {
     port.dpm_rtr = &power.dpm_event_listener;
 }
 
